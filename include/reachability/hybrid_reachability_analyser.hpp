@@ -1,0 +1,345 @@
+/***************************************************************************
+ *            reachability/hybrid_reachability_analyser.hpp
+ *
+ *  Copyright  2006-20  Alberto Casagrande, Pieter Collins
+ *
+ ****************************************************************************/
+
+/*
+ *  This file is part of Ariadne Reachability.
+ *
+ *  Ariadne Reachability is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Ariadne Reachability is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Ariadne Reachability.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/** @file reachability/hybrid_reachability_analyser.hpp
+ *  @brief Validated reachability analysis for hybrid systems.
+ */
+
+#ifndef ARIADNE_HYBRID_REACHABILITY_ANALYSER_HPP
+#define ARIADNE_HYBRID_REACHABILITY_ANALYSER_HPP
+
+#include <stdexcept>
+#include <utility>
+
+#include "evolution/configuration_interface.hpp"
+#include "evolution/hybrid_continuous_time_evolver_interface.hpp"
+#include "evolution/hybrid_orbit.hpp"
+#include "evolution/hybrid_set.hpp"
+#include "hybrid/hybrid_set.decl.hpp"
+#include "hybrid/hybrid_set_interface.hpp"
+#include "logging/logging.hpp"
+#include "paving/paver.hpp"
+#include "reachability/hybrid_augmented_paving_value.hpp"
+#include "reachability/hybrid_grid_value.hpp"
+#include "reachability/hybrid_reachability_analyser_interface.hpp"
+#include "reachability/reachability_analyser.hpp"
+#include "system/continuous_time_hybrid_automaton_interface.hpp"
+
+namespace Ariadne {
+
+template<class ES>
+class Orbit;
+
+class DiscreteLocation;
+class ContinuousTimeHybridAutomatonInterface;
+
+template<class ES>
+class HybridListSet;
+
+class ContinuousTimeHybridAutomaton;
+
+template<>
+struct SafetyCertificate<HybridSpace> {
+    ValidatedSierpinskian is_safe;
+    HybridAugmentedPaving chain_reach_set;
+    HybridAugmentedPaving safe_set;
+
+    /** @brief Return an owning generic snapshot of the chain-reachable set. */
+    HybridAugmentedPaving chain_reach_value() const;
+    /** @brief Return an owning generic snapshot of the safe set. */
+    HybridAugmentedPaving safe_value() const;
+};
+
+using HybridSafetyCertificate = SafetyCertificate<HybridSpace>;
+using HybridReachabilityAnalyserConfiguration = ReachabilityAnalyserConfiguration<ContinuousTimeHybridAutomatonInterface>;
+
+template<>
+class ReachabilityAnalyserConfiguration<ContinuousTimeHybridAutomatonInterface>;
+
+//! \ingroup AnalysisModule
+//! \ingroup HybridDynamicsSubModule
+//! \brief A class for performing reachability analysis on a hybrid system.
+class HybridReachabilityAnalyser
+    : public ReachabilityAnalyser<ContinuousTimeHybridAutomatonInterface> {
+  public:
+    typedef HybridReachabilityAnalyserConfiguration ConfigurationType;
+    using typename ReachabilityAnalyser<ContinuousTimeHybridAutomatonInterface>::CompactSetInterfaceType;
+    using typename ReachabilityAnalyser<ContinuousTimeHybridAutomatonInterface>::OvertSetInterfaceType;
+    using typename ReachabilityAnalyser<ContinuousTimeHybridAutomatonInterface>::TimeType;
+
+  public:
+    //!@{
+    //! \name Constructors and destructors
+
+    //! \brief Construct from an evolver.
+    HybridReachabilityAnalyser(const HybridContinuousTimeEvolverInterface<ValidatedTag>& evolver);
+
+    //! \brief Make a dynamically-allocated copy.
+    virtual HybridReachabilityAnalyser* clone() const;
+    //!@}
+
+    //!@{
+    //! \name Non-breaking generic results
+    //! The storage is already the generic location-indexed value, so these
+    //! accessors return the analyser results directly.
+
+    //! \brief Generic snapshot of a lower-approximation to the evolved set.
+    HybridAugmentedPaving lower_evolve_value(const OvertSetInterfaceType& initial_set,
+                                             const TimeType& time) const {
+        return lower_evolve(initial_set, time);
+    }
+
+    //! \brief Generic snapshots of lower reachable and evolved sets.
+    Pair<HybridAugmentedPaving, HybridAugmentedPaving>
+        lower_reach_evolve_values(const OvertSetInterfaceType& initial_set, const TimeType& time) const {
+        return lower_reach_evolve(initial_set, time);
+    }
+
+    //! \brief Generic snapshot of a lower-approximation to the reachable set up to \a time.
+    HybridAugmentedPaving lower_reach_value(const OvertSetInterfaceType& initial_set,
+                                            const TimeType& time) const {
+        return lower_reach(initial_set, time);
+    }
+
+    //! \brief Generic snapshot of an infinite-time lower reachable set.
+    HybridAugmentedPaving lower_reach_value(const OvertSetInterfaceType& initial_set) const {
+        return lower_reach(initial_set);
+    }
+
+    //! \brief Generic snapshot of an upper-approximation to the evolved set.
+    HybridAugmentedPaving upper_evolve_value(const CompactSetInterfaceType& initial_set,
+                                             const TimeType& time) const {
+        return upper_evolve(initial_set, time);
+    }
+
+    //! \brief Generic snapshots of upper reachable and evolved sets.
+    Pair<HybridAugmentedPaving, HybridAugmentedPaving>
+        upper_reach_evolve_values(const CompactSetInterfaceType& initial_set, const TimeType& time) const {
+        return upper_reach_evolve(initial_set, time);
+    }
+
+    //! \brief Generic snapshot of an upper-approximation to the reachable set up to \a time.
+    HybridAugmentedPaving upper_reach_value(const CompactSetInterfaceType& initial_set,
+                                            const TimeType& time) const {
+        return upper_reach(initial_set, time);
+    }
+
+    //! \brief Generic snapshot of the outer chain-reachable set.
+    HybridAugmentedPaving outer_chain_reach_value(const CompactSetInterfaceType& initial_set) const {
+        return outer_chain_reach(initial_set);
+    }
+    //!@}
+};
+
+//! \brief Configuration for a HybridReachabilityAnalyser, essentially for controlling the
+//!    accuracy of discretised evolution methods and reachability analysis.
+template<>
+class ReachabilityAnalyserConfiguration<ContinuousTimeHybridAutomatonInterface> : public ConfigurationInterface {
+  public:
+    //! \brief The unsigned integer type.
+    typedef Nat UnsignedIntType;
+    //! \brief The real type.
+    typedef ExactDouble RealType;
+
+    //! \brief The real type.
+    typedef ContinuousTimeHybridAutomatonInterface::TimeType TimeType;
+
+    //! \brief Default constructor gives reasonable values.
+    ReachabilityAnalyserConfiguration(ReachabilityAnalyser<ContinuousTimeHybridAutomatonInterface>& analyser);
+
+    virtual ~ReachabilityAnalyserConfiguration() = default;
+
+  private:
+    //! \brief Reference back to the main class, for consistency checking.
+    ReachabilityAnalyser<ContinuousTimeHybridAutomatonInterface>& _analyser;
+
+    //! \brief The time after which infinite-time evolution routines
+    //! may approximate computed sets on a grid.
+    //! \details
+    //! This value should be set to the time after which the transient
+    //! behaviour has mostly died out. If there are no transients (i.e. the system evolves
+    //! for a certain time and then stops), then this parameter should be set to a value
+    //! slightly higher than the maximum running time.
+    //! <br>
+    //! Setting this value to the time at which transients die out can improve the
+    //! speed and accuracy of the computations.
+    //!  <br>
+    //! This property is only used by chain_reach() routines.
+    RealType _transient_time;
+
+    //! \brief The number of discrete steps after which infinite-time evolution
+    //! routines may approximate computed sets on the grid.
+    //! \details
+    //! Note that the transients are assumed to have died out after <em>either</em>
+    //! transient_time or transient_steps has been reached.
+    //! <br>
+    //! For example, if a hybrid system makes at most three steps before settling down
+    //! into its limiting behaviour, then this parameter should be set to three.
+    //! <br>
+    //! Setting this value to the number of steps at which transients die out can improve the
+    //! speed and accuracy of the computations.
+    //! <br>
+    //! This property is only used by chain_reach() routines.
+    //! \sa #transient_time
+    UnsignedIntType _transient_steps;
+    // (See the #transient_time parameter.)
+
+    //! \brief The time after which an upper evolution or reachability analysis routine
+    //! may approximate computed sets on a grid, in order to use previously cached
+    //! integration results for the grid.
+    //! \details
+    //! Increasing this parameter improves the accuracy of the computations.
+    //! Setting this parameter too low usually results in meaningless computations.
+    //! As a rule of thumb, a typical system trajectory should move at least four
+    //! times the grid size between locking to the grid. <br>
+    //! For forced oscillators, this parameter should be set to the forcing time,
+    //! or a multiple or fraction thereof.
+    //! <br>
+    //! This property is only used for continuous-time computation.
+    RealType _lock_to_grid_time;
+
+    //! \brief A set of events after which an upper evolution or reachability analysis
+    //! routine should approximate computed sets on a grid, in order to use previously
+    //! cached integration results for the grid.
+    //! \details
+    //! Choosing regularly-occurring events may greatly improve the speed and
+    //! accuracy of the computation.
+    //! <br>
+    //! This property is only used for continuous-time computation.
+    Set<DiscreteEvent> _lock_to_grid_events;
+
+    //! \brief The time after which an evolver may approximate computed sets on a grid,
+    //! in order to use previously cached results for the grid.
+    //! \details
+    //! Increasing this parameter may improve the accuracy of the computations.
+    //! If there is recurrence in the system, then this parameter should be set to
+    //! the average recurrence time, if known.
+    //!  <br>
+    //! This property is only used for discrete-time computation.
+    UnsignedIntType _lock_to_grid_steps;
+
+    //! \brief The fineness used for approximation on a grid for computations using upper semantics.
+    //! \details
+    //! Increasing this value increases the accuracy of the computation.
+    //!  <br>
+    //! This property is only used in upper_evolve(), upper_reach() and chain_reach() routines.
+    UnsignedIntType _maximum_grid_fineness;
+
+    //! \brief The maximum extent used for approximation on a grid for chain reachability computations.
+    //! \details
+    //! Increasing this value increases the bounding domain over which computation is performed.
+    //!  <br>
+    //! This property is only used in the chain_reach() routines.
+    UnsignedIntType _maximum_grid_extent;
+
+    //! \brief The explicit bounding domain for approximation on a grid for chain reachability computations.
+    //! \details
+    //! If defined, this property combines with _maximum_grid_extent to define the actual bounding domain.
+    //!  <br>
+    //! This property is only used in the chain_reach() routines.
+    SharedPointer<HybridExactBoxes> _bounding_domain_ptr;
+
+    //! \brief The hybrid space of the configured grid.
+    HybridSpace _space;
+    //! \brief Per-variable scaling overrides applied by the scalings factory (default scaling 1.0).
+    Map<Identifier, ExactDouble> _variable_scalings;
+    //! \brief Primary generic location-indexed scalings (lazy per location).
+    Hybrid<Scalings> _scalings;
+    //! \brief Primary generic location-indexed grids (lazy per location).
+    Hybrid<Grid> _grids;
+
+    //! \brief Build the lazy scalings family from the recorded variable overrides.
+    Hybrid<Scalings> _make_scalings() const;
+
+    //! \brief Algorithm used to approximate evolved hybrid enclosures.
+    Paver _paver;
+
+    //! \brief The policy for overspill in outer chain reach computation.
+    //! \details A OVERSPILL_IGNORE simply bypasses checks, OVERSPILL_WARNING issues a warning and OVERSPILL_ERROR
+    //! issues a OuterChainOverspill exception.
+    ChainOverspillPolicy _outer_overspill_policy;
+
+  public:
+    // FIXME: Be consistent in use of time and steps
+
+    const TimeType transient_time() const { return HybridTime(Dyadic(_transient_time), _transient_steps); }
+    const TimeType lock_to_grid_time() const { return HybridTime(Dyadic(_lock_to_grid_time), _lock_to_grid_steps); }
+
+    //    const RealType& transient_time() const { return _transient_time; }
+    Void set_transient_time(const Double value) { _transient_time = RealType(value); }
+
+    const UnsignedIntType& transient_steps() const { return _transient_steps; }
+    Void set_transient_steps(const UnsignedIntType value) { _transient_steps = value; }
+
+    //    const RealType& lock_to_grid_time() const { return _lock_to_grid_time; }
+    Void set_lock_to_grid_time(const Double value) { _lock_to_grid_time = RealType(value); }
+
+    const UnsignedIntType& lock_to_grid_steps() const { return _lock_to_grid_steps; }
+    Void set_lock_to_grid_steps(const UnsignedIntType value) { _lock_to_grid_steps = value; }
+
+    const Set<DiscreteEvent>& lock_to_grid_events() const { return _lock_to_grid_events; }
+    Void set_lock_to_grid_events(const Set<DiscreteEvent> value) { _lock_to_grid_events = value; }
+
+    const UnsignedIntType& maximum_grid_fineness() const { return _maximum_grid_fineness; }
+    Void set_maximum_grid_fineness(const UnsignedIntType value) { _maximum_grid_fineness = value; }
+
+    const UnsignedIntType& maximum_grid_extent() const { return _maximum_grid_extent; }
+    Void set_maximum_grid_extent(const UnsignedIntType value) { _maximum_grid_extent = value; }
+
+    const std::shared_ptr<HybridExactBoxes>& bounding_domain_ptr() const { return _bounding_domain_ptr; }
+    //! \brief Check the consistency in respect to the system space, then set the bounding domain.
+    Void set_bounding_domain_ptr(const std::shared_ptr<HybridExactBoxes> value);
+
+    const HybridExactBoxes& bounding_domain() const { return *_bounding_domain_ptr; }
+    Void set_bounding_domain(const HybridExactBoxes& bounding_domain);
+
+    const Hybrid<Grid>& grid() const { return _grids; }
+
+    //! \brief Algorithm used for approximating evolved enclosures on the grid.
+    const Paver& paver() const { return _paver; }
+    Void set_paver(Paver paver) { _paver = std::move(paver); }
+
+    // Generic location-indexed grid and scaling access: these stored families
+    // are the primary and only configuration state.
+    const Hybrid<Grid>& grid_value() const { return _grids; }
+    const Hybrid<Scalings>& scalings_value() const { return _scalings; }
+    //! \brief Check the consistency in respect to the system space, then set the grid from generic scalings.
+    Void set_grid(const Hybrid<Scalings>& scalings);
+
+    Void set_scaling(const RealVariable& v, ApproximateDouble s) {
+        _variable_scalings[v.name()] = cast_exact(s);
+        _scalings = _make_scalings();
+        _grids = make_hybrid_grids(_space, _scalings);
+    }
+
+    const ChainOverspillPolicy& outer_overspill_policy() const { return _outer_overspill_policy; }
+    Void set_outer_overspill_policy(const ChainOverspillPolicy value) { _outer_overspill_policy = value; }
+
+  public:
+    virtual OutputStream& _write(OutputStream& os) const;
+};
+
+} // namespace Ariadne
+
+#endif // ARIADNE_HYBRID_REACHABILITY_ANALYSER_HPP

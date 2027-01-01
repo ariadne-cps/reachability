@@ -1,0 +1,15 @@
+[submodule "bui"]
+	path = ss/bui
+	url = https://github.com/ariadne-cps/build
+[submodule "evolution"]
+	path = ss/evo
+	url = https://github.com/ariadne-cps/evolution
+[submodule "testing"]
+	path = ss/tst
+	url = https://github.com/ariadne-cps/testing
+[submodule "benchmarking"]
+	path = ss/bmk
+	url = https://github.com/ariadne-cps/benchmarking
+[submodule "pav"]
+	path = ss/pav
+	url = https://github.com/ariadne-cps/paving

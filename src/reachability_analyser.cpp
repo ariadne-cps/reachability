@@ -1,0 +1,86 @@
+/***************************************************************************
+ *            reachability_analyser.cpp
+ *
+ *  Copyright  2006-20  Alberto Casagrande, Pieter Collins, Davide Bresolin
+ *
+ ****************************************************************************/
+
+/*
+ *  This file is part of Ariadne Reachability.
+ *
+ *  Ariadne Reachability is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Ariadne Reachability is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Ariadne Reachability.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/** @file src/reachability_analyser.cpp
+ *  @brief Implement continuous and discrete reachability analysis.
+ */
+
+#include "reachability/reachability_analyser.hpp"
+
+#include <algorithm>
+#include <list>
+#include <set>
+#include <sstream>
+#include <string>
+#include <valarray>
+#include <vector>
+
+#include "algebra/matrix.hpp"
+#include "algebra/vector.hpp"
+#include "evolution/continuous_time_validated_evolver.hpp"
+#include "evolution/discrete_time_evolver.hpp"
+#include "evolution/orbit.hpp"
+#include "function/functional.hpp"
+#include "geometry/box.hpp"
+#include "integration/integrator.hpp"
+#include "logging/logging.hpp"
+#include "numeric/numeric.hpp"
+#include "paving/binary_tree_paving.hpp"
+#include "reachability_analyser.tpl.hpp"
+#include "rendering/figure.hpp"
+#include "set/function_set.hpp"
+#include "set/list_set.hpp"
+#include "system/odae.hpp"
+#include "utility/exceptions.hpp"
+
+#include "equation-solving/equation_solver.hpp"
+#include "linear-programming/linear_programming.hpp"
+
+namespace Ariadne {
+
+template class ReachabilityAnalyser<DifferenceAlgebraicEquation>;
+template class ReachabilityAnalyserConfiguration<DifferenceAlgebraicEquation>;
+
+template class ReachabilityAnalyser<ContinuousDynamics>;
+template class ReachabilityAnalyserConfiguration<ContinuousDynamics>;
+
+OutputStream& operator<<(OutputStream& os, const ChainOverspillPolicy& policy) {
+    switch (policy) {
+        case ChainOverspillPolicy::IGNORE:
+            os << "ignore";
+            break;
+        case ChainOverspillPolicy::WARNING:
+            os << "warning";
+            break;
+        case ChainOverspillPolicy::ERROR:
+            os << "error";
+            break;
+        default:
+            os << "unknown";
+            break;
+    }
+    return os;
+}
+
+} // namespace Ariadne

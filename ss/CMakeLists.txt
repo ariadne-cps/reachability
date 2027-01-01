@@ -1,0 +1,6 @@
+if(NOT TARGET evolution)
+    ariadne_add_submodule(evolution)
+endif()
+if(NOT TARGET paving)
+    ariadne_add_submodule(paving)
+endif()

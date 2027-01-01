@@ -1,0 +1,55 @@
+/***************************************************************************
+ *            test_analyser_logging_hybrid.cpp
+ *
+ *  Copyright  2026  Luca Geretti
+ *
+ ****************************************************************************/
+
+/*
+ *  This file is part of Ariadne Reachability.
+ *
+ *  Ariadne Reachability is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Ariadne Reachability is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Ariadne Reachability. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/** @file tests/test_analyser_logging_hybrid.cpp
+ *  @brief Hybrid reachability analyser logging tests.
+ */
+
+#include "analyser_logging_common.hpp"
+#include "evolution/hybrid_bounded_constraint_set.hpp"
+#include "logging/test_runner.hpp"
+
+class TestAnalyserLoggingHybrid : public TestAnalyserLoggingBase {
+  public:
+    using TestAnalyserLoggingBase::TestAnalyserLoggingBase;
+
+    void test_hybrid_diagnostics() {
+        RealVariable x("x");
+        DiscreteLocation q;
+        ContinuousTimeHybridAutomaton system;
+        system.new_mode(q, List<DottedRealAssignment>{dot(x) = -x});
+        HybridContinuousTimeEvolver<ValidatedTag> evolver(system);
+        LoggingAnalyser<ContinuousTimeHybridAutomatonInterface> analyser(evolver);
+        check(analyser, HybridBoundedConstraintSet(q, {0.25_dec <= x <= 0.5_dec}),
+              HybridBoundedConstraintSet(q, {-4 <= x <= 4}), HybridTime(Real(1 / 16_q), Integer(1)));
+    }
+};
+
+int main(int argc, char** argv) {
+    Logger::instance().configuration().set_verbosity(6u);
+    ARIADNE_TESTING_SUITE("test_analyser_logging_hybrid");
+    ARIADNE_TESTING_ADD_TEST(TestAnalyserLoggingHybrid, test_hybrid_diagnostics);
+    return Ariadne::Testing::run_logging_suite(ariadne_test_suite, argc, argv);
+}
+
