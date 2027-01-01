@@ -286,7 +286,6 @@ Void export_hybrid_reachability(pybind11::module& module) {
     configuration_class.def("__repr__", &__cstr__<Configuration>);
 }
 
-
 void reachability_submodule(pybind11::module& module) {
     export_labelled_paving_values(module);
     export_hybrid_augmented_paving_value(module);
